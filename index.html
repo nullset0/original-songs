@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オリジナル曲集</title>
+<meta name="description" content="好きなアーティストの作風を参考に書いた、19曲のオリジナル曲集。">
+<style>
+  :root { --bg:#14110f; --panel:#1e1a17; --line:#332c26; --text:#ece4d8; --dim:#a39788; --accent:#e8a35c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.7; padding-bottom:150px; }
+  header { max-width:760px; margin:0 auto; padding:48px 20px 8px; }
+  h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-weight:500; font-size:30px; letter-spacing:.08em; margin:0 0 12px; }
+  header p { color:var(--dim); font-size:14px; margin:0 0 10px; }
+  main { max-width:760px; margin:0 auto; padding:0 20px; }
+  h2 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-weight:500; font-size:19px; margin:44px 0 4px; color:var(--accent); }
+  .about { color:var(--dim); font-size:13px; margin:0 0 12px; }
+  .track { display:flex; gap:14px; align-items:flex-start; width:100%; text-align:left; background:var(--panel); color:inherit; border:1px solid var(--line);
+           border-radius:10px; padding:14px 16px; margin:8px 0; cursor:pointer; font:inherit; }
+  .track:hover { border-color:#5a4a3a; }
+  .track.playing { border-color:var(--accent); background:#261f19; }
+  .track > span:last-child { min-width:0; overflow-wrap:anywhere; }
+  h2, p { overflow-wrap:anywhere; }
+  .num { color:var(--dim); font-variant-numeric:tabular-nums; min-width:1.6em; padding-top:1px; }
+  .track.playing .num { color:var(--accent); }
+  .title { font-size:16px; }
+  .desc { color:var(--dim); font-size:13px; margin-top:2px; }
+  video { width:100%; border-radius:10px; background:#000; margin-top:8px; }
+  footer { max-width:760px; margin:48px auto 0; padding:0 20px; color:var(--dim); font-size:12px; }
+  footer h3 { font-size:13px; color:var(--text); font-weight:500; margin:18px 0 4px; }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:rgba(24,20,17,.97); border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  #bar .in { max-width:760px; margin:0 auto; }
+  #now { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:6px; }
+  #ctl { display:flex; align-items:center; gap:10px; }
+  #ctl button { background:none; border:1px solid var(--line); color:var(--text); border-radius:999px; width:42px; height:42px; font-size:16px; cursor:pointer; }
+  #ctl button#play { width:50px; height:50px; border-color:var(--accent); color:var(--accent); font-size:19px; }
+  #seek { flex:1; accent-color:var(--accent); min-width:0; }
+  #time { color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; min-width:84px; text-align:right; }
+</style>
+</head>
+<body>
+<header>
+  <h1>オリジナル曲集</h1>
+  <p>好きなアーティストの作風を参考に、メロディ、コード進行、編曲を新しく書いた19曲です。既存の曲のカバーや録音の引用ではありません。</p>
+  <p>演奏は人ではなく、AI(Claude)が書いたプログラムによるものです。実際に録音された楽器の音を一音ずつ並べ、テープ風に仕上げています。各アーティスト本人や関係者とは関係がありません。</p>
+</header>
+<main id="list"></main>
+<main>
+  <h2>ミュージックビデオ</h2>
+  <p class="about">「遠雷のあとで」の映像。歌詞の情景をプログラムで描き、8ミリフィルム風に仕上げたものです。</p>
+  <video controls preload="none" playsinline src="video/enrai_film.mp4"></video>
+</main>
+<footer>
+  <h3>使用した音源</h3>
+  歌声: VOICEVOX:雀松朱司 / ドラム、ベース、ギター: Karoryfer Samples(Big Rusty Drums、Swagbass、Meatbass、Emilyguitar)/
+  パーカッション、ヴィブラフォン、テナーサックス、ハーモニカ: Versilian Community Sample Library / エレピ: jRhodes3 /
+  ウーリッツァー: Greg Sullivan E-Pianos / ピアノ: Splendid Grand Piano / ミュートギター: Damien's Funky Guitar /
+  シンセ、ストリングス、オルガン: プログラムによる合成
+</footer>
+<div id="bar"><div class="in">
+  <div id="now">曲を選んでください</div>
+  <div id="ctl">
+    <button id="prev" aria-label="前の曲">⏮</button>
+    <button id="play" aria-label="再生">▶</button>
+    <button id="next" aria-label="次の曲">⏭</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+    <span id="time">0:00 / 0:00</span>
+  </div>
+</div></div>
+<audio id="audio" preload="none"></audio>
+<script>
+const GROUPS = [
+  ["アジムス(Azymuth)を参考にした曲", "ブラジルのジャズ・ファンク・トリオ。サンバのリズム、エレピ、アナログ・シンセのリード、うねるベース。", [
+    ["Maré de Verão(夏の潮)", "「Jazz Carnival」「Partido Alto」のような明るいサンバ・ファンク。Dドリアン、テンポ122。最初に作った曲。"],
+    ["Calçadão(遊歩道)", "アップテンポのサンバ・ファンク。パーカッションだけのイントロから積み上がる。Eメジャー、テンポ124。"],
+    ["Névoa do Mar(海の霧)", "「Linha do Horizonte」のような浮遊感のあるスロー。全音ずつ下がるコード進行。テンポ88。"],
+    ["Ladeira Abaixo(坂を下って)", "パルチード・アルトのリズムに乗ったミドルテンポのファンク。Eマイナー、テンポ102。"],
+    ["Sol na Avenida(大通りの太陽)", "打楽器隊(バトゥカーダ)が前に出る高速サンバ。Gメジャー、テンポ132。"]]],
+  ["ミゼル兄弟とジョニー・ハモンドを参考にした曲", "70年代、ミゼル兄弟が手がけたジョニー・ハモンドの作品(『Gears』など)。16ビートのファンク、ハモンドオルガン、高音のストリングス。", [
+    ["Fairfax Cruise", "Cマイナーのヴァンプに乗るオルガンのファンク。テンポ112。"],
+    ["Crenshaw Sunset", "オルガンとエレピのソロ、ストリングスとシンセが重なるサビ。Gマイナー、テンポ108。"],
+    ["Fim de Tarde(夕暮れ)", "同じ70年代ジャズ・ファンクの流れで、ヴィブラフォンを主役にしたメロウな曲。B♭メジャー、テンポ96。"]]],
+  ["ロバート・グラスパー(Robert Glasper)を参考にした曲", "ジャズとヒップホップ/ネオソウルをつなぐピアニスト。J・ディラ由来の「よれた」ビート、テンションの多い和音、繰り返すリフ。", [
+    ["Dorian Hours", "右手のリフは同じ旋法(Fドリアン)のまま繰り返し、下でベースだけが下がって和音が変わる。テンポ88。"],
+    ["Slow Orbit", "4つのコードの循環。ピアノの分散和音の一番上の音が半音ずつ下がる。テンポ84。"],
+    ["Half Past Indigo", "コードを半拍前に食って弾くピアノ。最後にビートが半分のノリに切り替わる。テンポ86。"]]],
+  ["haruka nakamura を参考にした曲", "「arne」やアルバム『grace』の、鍵盤とギターの柔らかい音色、懐かしさのある旋律。", [
+    ["灯りの庭", "ギターのアルペジオの上でピアノが歌う、6/8拍子の小品。ウッドベース、ヴィブラフォン、ハーモニカが薄く重なる。"],
+    ["Madobe(窓辺)", "フェルトピアノ風の柔らかいピアノを中心にした静かな曲。テンポが少し揺れる。"]]],
+  ["Felbm を参考にした曲", "オランダの音楽家。テープ録音の温かい質感を持つ短いインスト(「Filatelie」など)。", [
+    ["Postbode(郵便配達)", "ギターのオクターブ奏法とウーリッツァーが旋律を受け渡す、甘くてくすんだ曲。テンポ88。"],
+    ["Vlieger(凧)", "リズムボックスと口笛のようなシンセによるボサノヴァ調の曲。テンポ94。"]]],
+  ["そのほか", "", [
+    ["Laneway Noir", "Surprise Chef の、映画音楽のようなソウルを参考に。乾いたドラム、ヴィブラフォンの旋律。Dマイナー、テンポ92。"],
+    ["Mitten Strut", "Vulfpeck を参考に。16分音符で歌うベースが主役の、飾りのないファンク。Bマイナー、テンポ104。"],
+    ["The River Knows the Way", "ファラオ・サンダースのスピリチュアル・ジャズを参考に。祈りのような導入から、テナーサックスが歌う。E♭メジャー、テンポ96。"],
+    ["遠雷のあとで", "キリンジ初期のバラード(「エイリアンズ」など)を参考にした歌もの。歌詞もオリジナル。歌は歌声合成。Dメジャー、テンポ84。"]]],
+];
+const tracks = []; const list = document.getElementById("list");
+for (const [name, about, items] of GROUPS) {
+  const h = document.createElement("h2"); h.textContent = name; list.appendChild(h);
+  if (about) { const p = document.createElement("p"); p.className = "about"; p.textContent = about; list.appendChild(p); }
+  for (const [title, desc] of items) {
+    const i = tracks.length, num = String(i + 1).padStart(2, "0");
+    const b = document.createElement("button"); b.className = "track";
+    b.innerHTML = `<span class="num">${num}</span><span><div class="title"></div><div class="desc"></div></span>`;
+    b.querySelector(".title").textContent = title; b.querySelector(".desc").textContent = desc;
+    b.onclick = () => (i === cur ? toggle() : load(i, true));
+    list.appendChild(b); tracks.push({ title, src: `audio/${num}.m4a`, el: b });
+  }
+}
+const audio = document.getElementById("audio"), playBtn = document.getElementById("play"), seek = document.getElementById("seek");
+const now = document.getElementById("now"), time = document.getElementById("time");
+let cur = -1, dragging = false;
+const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+function load(i, play) {
+  if (cur >= 0) tracks[cur].el.classList.remove("playing");
+  cur = (i + tracks.length) % tracks.length; const t = tracks[cur];
+  t.el.classList.add("playing"); audio.src = t.src; now.textContent = `${String(cur + 1).padStart(2, "0")}  ${t.title}`;
+  if (play) audio.play();
+}
+function toggle() { if (cur < 0) return load(0, true); audio.paused ? audio.play() : audio.pause(); }
+playBtn.onclick = toggle;
+document.getElementById("prev").onclick = () => load(cur - 1, true);
+document.getElementById("next").onclick = () => load(cur + 1, true);
+audio.onplay = () => { playBtn.textContent = "⏸"; document.querySelectorAll("video").forEach(v => v.pause()); };
+audio.onpause = () => { playBtn.textContent = "▶"; };
+audio.onended = () => load(cur + 1, true);
+audio.ontimeupdate = () => { if (!dragging && audio.duration) seek.value = audio.currentTime / audio.duration * 1000; time.textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`; };
+seek.oninput = () => { dragging = true; };
+seek.onchange = () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; dragging = false; };
+document.querySelectorAll("video").forEach(v => v.onplay = () => audio.pause());
+</script>
+</body>
+</html>
